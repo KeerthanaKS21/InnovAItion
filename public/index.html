@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Expense Categorizer</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .container {
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+      max-width: 1000px;
+      width: 100%;
+      padding: 40px;
+    }
+
+    h1 {
+      color: #333;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #666;
+      margin-bottom: 30px;
+      font-size: 14px;
+    }
+
+    .upload-area {
+      border: 2px dashed #667eea;
+      border-radius: 8px;
+      padding: 40px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      background: #f8f9ff;
+      margin-bottom: 30px;
+    }
+
+    .upload-area:hover {
+      border-color: #764ba2;
+      background: #f0f1ff;
+    }
+
+    .upload-area.dragover {
+      border-color: #764ba2;
+      background: #e8e9ff;
+    }
+
+    .upload-icon {
+      font-size: 48px;
+      margin-bottom: 15px;
+    }
+
+    .upload-text {
+      color: #333;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+
+    .upload-subtext {
+      color: #999;
+      font-size: 14px;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .btn {
+      background: #667eea;
+      color: white;
+      border: none;
+      padding: 12px 30px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      display: inline-block;
+      margin-top: 15px;
+    }
+
+    .btn:hover {
+      background: #764ba2;
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .loading {
+      display: none;
+      text-align: center;
+      padding: 20px;
+      color: #667eea;
+    }
+
+    .spinner {
+      border: 3px solid #f3f3f3;
+      border-top: 3px solid #667eea;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 10px;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .results {
+      display: none;
+      margin-top: 30px;
+    }
+
+    .results.show {
+      display: block;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+
+    .stat-card {
+      background: #f8f9ff;
+      padding: 20px;
+      border-radius: 8px;
+      border-left: 4px solid #667eea;
+    }
+
+    .stat-label {
+      color: #999;
+      font-size: 12px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      color: #333;
+      font-size: 28px;
+      font-weight: 700;
+    }
+
+    .category-summary {
+      background: #f8f9ff;
+      padding: 20px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+
+    .category-title {
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 15px;
+    }
+
+    .category-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid #eee;
+    }
+
+    .category-item:last-child {
+      border-bottom: none;
+    }
+
+    .category-name {
+      color: #333;
+      font-weight: 500;
+    }
+
+    .category-amount {
+      color: #667eea;
+      font-weight: 600;
+    }
+
+    .transactions-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+
+    .transactions-table thead {
+      background: #f8f9ff;
+    }
+
+    .transactions-table th {
+      padding: 15px;
+      text-align: left;
+      color: #333;
+      font-weight: 600;
+      border-bottom: 2px solid #ddd;
+    }
+
+    .transactions-table td {
+      padding: 12px 15px;
+      border-bottom: 1px solid #eee;
+      color: #333;
+    }
+
+    .transactions-table tbody tr:hover {
+      background: #f8f9ff;
+    }
+
+    .amount-positive {
+      color: #27ae60;
+    }
+
+    .amount-negative {
+      color: #e74c3c;
+    }
+
+    .category-badge {
+      display: inline-block;
+      background: #667eea;
+      color: white;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .error {
+      background: #fee;
+      color: #c33;
+      padding: 15px;
+      border-radius: 5px;
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    .error.show {
+      display: block;
+    }
+
+    .export-btn {
+      background: #27ae60;
+      margin-left: 10px;
+    }
+
+    .export-btn:hover {
+      background: #229954;
+    }
+
+    .table-container {
+      overflow-x: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>💰 Expense Categorizer with Budget Tracking</h1>
+    <p class="subtitle">Set budgets, upload your bank statement PDF, and track if you exceed limits</p>
+
+    <div class="error" id="error"></div>
+
+    <!-- BUDGET SECTION -->
+    <div style="background: #e8f5e9; padding: 25px; border-radius: 8px; margin-bottom: 30px; border-left: 4px solid #4caf50;">
+      <h2 style="color: #2e7d32; margin-bottom: 15px;">📊 Set Monthly Budgets</h2>
+      
+      <div id="budgetInputs" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-bottom: 15px;">
+        <!-- Budget inputs will be generated here -->
+      </div>
+      
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <button class="btn" style="background: #4caf50;" onclick="saveBudgets()">💾 Save Budgets</button>
+        <button class="btn" style="background: #2196f3;" onclick="loadBudgets()">🔄 Load Budgets</button>
+        <button class="btn" style="background: #ff9800;" onclick="resetBudgets()">↻ Reset All</button>
+      </div>
+      
+      <div id="budgetStatus" style="margin-top: 15px; padding: 10px; background: white; border-radius: 5px; display: none; font-size: 14px;"></div>
+    </div>
+
+    <div class="upload-area" id="uploadArea">
+      <div class="upload-icon">📄</div>
+      <div class="upload-text">Click to upload or drag and drop</div>
+      <div class="upload-subtext">PDF files only (Max 10MB)</div>
+      <input type="file" id="fileInput" accept=".pdf" />
+      <button class="btn" onclick="document.getElementById('fileInput').click()">Choose PDF</button>
+    </div>
+
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <p>Processing your bank statement...</p>
+    </div>
+
+    <div class="results" id="results">
+      <h2>📊 Transaction Summary</h2>
+      
+      <div id="noTransactions" style="display: none; background: #fff3cd; padding: 20px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #ffc107;">
+        <strong>⚠️ No transactions detected!</strong>
+        <p style="margin-top: 10px; font-size: 14px;">This could happen if:</p>
+        <ul style="margin-top: 10px; margin-left: 20px; font-size: 14px;">
+          <li><strong>Scanned PDF:</strong> Your bank statement is an image. Try converting it to a text-based PDF first.</li>
+          <li><strong>Different Format:</strong> Your bank uses a different statement format than expected.</li>
+          <li><strong>Unusual Layout:</strong> Date, description, or amount are not in standard positions.</li>
+        </ul>
+        
+        <div style="margin-top: 15px; padding: 15px; background: #e7f3ff; border-radius: 5px; border-left: 3px solid #0066cc;">
+          <strong>💡 Solutions:</strong>
+          <ol style="margin-top: 10px; margin-left: 20px; font-size: 13px;">
+            <li>If scanned PDF: Use an online PDF converter to extract text first</li>
+            <li>Export your statement from your bank in a different format</li>
+            <li>Share the PDF preview below so I can add support for your format</li>
+          </ol>
+        </div>
+
+        <p style="margin-top: 15px; font-size: 12px; color: #666;">
+          <strong>📋 PDF Preview (first 2000 characters):</strong>
+          <textarea style="width: 100%; height: 200px; margin-top: 10px; font-family: monospace; font-size: 11px; padding: 10px; border: 1px solid #ddd; border-radius: 4px;" id="pdfPreview" readonly></textarea>
+        </p>
+        
+        <div style="margin-top: 10px; font-size: 12px; color: #666;">
+          <strong>📊 Extraction Info:</strong>
+          <p>Text extracted: <span id="textLength" style="color: #0066cc; font-weight: bold;">0</span> characters</p>
+          <p>Scanned PDF detected: <span id="scannedPdfFlag" style="color: #e74c3c; font-weight: bold;">No</span></p>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat-card">
+          <div class="stat-label">Total Transactions</div>
+          <div class="stat-value" id="totalTransactions">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Total Amount</div>
+          <div class="stat-value" id="totalAmount">$0.00</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Categories Found</div>
+          <div class="stat-value" id="totalCategories">0</div>
+        </div>
+      </div>
+
+      <!-- BUDGET ALERTS SECTION -->
+      <div id="budgetAlertsSection" style="display: none; margin-bottom: 30px;">
+        <h2 style="color: #333; margin-bottom: 15px;">⚠️ Budget Analysis</h2>
+        <div id="budgetAlerts"></div>
+        <div id="budgetComparison" style="margin-top: 20px; background: #f5f5f5; padding: 15px; border-radius: 8px;">
+          <div class="category-title">Budget vs Spending by Category</div>
+          <div id="budgetBreakdown"></div>
+        </div>
+      </div>
+
+      <div class="category-summary">
+        <div class="category-title">📈 Spending by Category</div>
+        <div id="categoryBreakdown"></div>
+      </div>
+
+      <div>
+        <h2>📋 Detailed Transactions</h2>
+        <div class="table-container">
+          <table class="transactions-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Details</th>
+                <th>Category</th>
+                <th>Type</th>
+                <th>Amount</th>
+              </tr>
+            </thead>
+            <tbody id="transactionsBody">
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div style="text-align: center; margin-top: 30px;">
+        <button class="btn" onclick="downloadJSON()">📥 Download JSON</button>
+        <button class="btn export-btn" onclick="downloadCSV()">📊 Download CSV</button>
+        <button class="btn" onclick="location.reload()">↻ Upload Another</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentTransactions = [];
+    let currentBudgets = {};
+
+    // Default categories
+    const defaultCategories = [
+      'Groceries & Food',
+      'Dining & Food Delivery',
+      'Transportation',
+      'Entertainment',
+      'Utilities',
+      'Healthcare',
+      'Shopping',
+      'Subscription',
+      'Insurance',
+      'Education',
+      'Transfer',
+      'UPI & Payments',
+      'Other'
+    ];
+
+    const uploadArea = document.getElementById('uploadArea');
+    const fileInput = document.getElementById('fileInput');
+    const loading = document.getElementById('loading');
+    const results = document.getElementById('results');
+    const errorDiv = document.getElementById('error');
+
+    // Drag and drop
+    uploadArea.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      uploadArea.classList.add('dragover');
+    });
+
+    uploadArea.addEventListener('dragleave', () => {
+      uploadArea.classList.remove('dragover');
+    });
+
+    uploadArea.addEventListener('drop', (e) => {
+      e.preventDefault();
+      uploadArea.classList.remove('dragover');
+      fileInput.files = e.dataTransfer.files;
+      handleFileUpload();
+    });
+
+    fileInput.addEventListener('change', handleFileUpload);
+
+    // ===== BUDGET FUNCTIONS =====
+
+    function initializeBudgetInputs() {
+      const container = document.getElementById('budgetInputs');
+      container.innerHTML = '';
+
+      defaultCategories.forEach(category => {
+        const value = currentBudgets[category] || '';
+        const div = document.createElement('div');
+        div.style.cssText = 'display: flex; align-items: center; gap: 10px; padding: 10px; background: white; border-radius: 5px; border: 1px solid #c8e6c9;';
+        div.innerHTML = `
+          <label style="flex: 1; font-weight: 500; color: #2e7d32;">${category}</label>
+          <input 
+            type="number" 
+            id="budget_${category}" 
+            placeholder="₹0" 
+            value="${value}" 
+            style="width: 120px; padding: 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px;"
+            min="0"
+          />
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    async function saveBudgets() {
+      const budgetsUpdate = {};
+      
+      defaultCategories.forEach(category => {
+        const input = document.getElementById(`budget_${category}`);
+        const value = parseFloat(input.value) || 0;
+        if (value > 0) {
+          budgetsUpdate[category] = value;
+        }
+      });
+
+      if (Object.keys(budgetsUpdate).length === 0) {
+        showBudgetStatus('❌ Please enter at least one budget amount', true);
+        return;
+      }
+
+      try {
+        const response = await fetch('/api/budgets', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ budgetsUpdate })
+        });
+
+        const data = await response.json();
+        
+        if (response.ok) {
+          currentBudgets = data.budgets;
+          showBudgetStatus('✅ Budgets saved successfully!', false);
+          // If we have transactions, re-analyze
+          if (currentTransactions.length > 0) {
+            analyzeBudgetVsSpending();
+          }
+        } else {
+          showBudgetStatus('❌ ' + (data.error || 'Failed to save budgets'), true);
+        }
+      } catch (error) {
+        showBudgetStatus('❌ Error saving budgets: ' + error.message, true);
+      }
+    }
+
+    async function loadBudgets() {
+      try {
+        const response = await fetch('/api/budgets');
+        const data = await response.json();
+        currentBudgets = data.budgets;
+        initializeBudgetInputs();
+        showBudgetStatus('✅ Budgets loaded successfully!', false);
+      } catch (error) {
+        showBudgetStatus('❌ Error loading budgets: ' + error.message, true);
+      }
+    }
+
+    function resetBudgets() {
+      if (confirm('Are you sure you want to reset all budgets?')) {
+        defaultCategories.forEach(category => {
+          document.getElementById(`budget_${category}`).value = '';
+        });
+        currentBudgets = {};
+        showBudgetStatus('🔄 Budgets reset', false);
+      }
+    }
+
+    function showBudgetStatus(message, isError = false) {
+      const statusDiv = document.getElementById('budgetStatus');
+      statusDiv.textContent = message;
+      statusDiv.style.display = 'block';
+      statusDiv.style.color = isError ? '#c33' : '#2e7d32';
+      statusDiv.style.background = isError ? '#fee' : '#e8f5e9';
+      
+      setTimeout(() => {
+        statusDiv.style.display = 'none';
+      }, 5000);
+    }
+
+    async function analyzeBudgetVsSpending() {
+      if (Object.keys(currentBudgets).length === 0) {
+        document.getElementById('budgetAlertsSection').style.display = 'none';
+        return;
+      }
+
+      try {
+        const response = await fetch('/api/analyze-budget', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ transactionsList: currentTransactions })
+        });
+
+        const data = await response.json();
+        
+        if (response.ok) {
+          displayBudgetAlerts(data.analysis);
+          displayBudgetComparison(data.analysis);
+          document.getElementById('budgetAlertsSection').style.display = 'block';
+        }
+      } catch (error) {
+        console.error('Error analyzing budget:', error);
+      }
+    }
+
+    function displayBudgetAlerts(analysis) {
+      const alertsDiv = document.getElementById('budgetAlerts');
+      alertsDiv.innerHTML = '';
+
+      if (analysis.alerts.length === 0) {
+        alertsDiv.innerHTML = '<div style="background: #c8e6c9; padding: 15px; border-radius: 5px; color: #2e7d32; font-weight: 500;">✅ All spending within budget!</div>';
+        return;
+      }
+
+      analysis.alerts.forEach(alert => {
+        const div = document.createElement('div');
+        let bgColor, borderColor, icon;
+
+        if (alert.severity === 'HIGH') {
+          bgColor = '#ffebee';
+          borderColor = '#e74c3c';
+          icon = '🔴';
+        } else if (alert.severity === 'MEDIUM') {
+          bgColor = '#fff3e0';
+          borderColor = '#ff9800';
+          icon = '🟠';
+        } else {
+          bgColor = '#e3f2fd';
+          borderColor = '#2196f3';
+          icon = '🔵';
+        }
+
+        div.style.cssText = `
+          background: ${bgColor};
+          border-left: 4px solid ${borderColor};
+          padding: 15px;
+          margin-bottom: 10px;
+          border-radius: 5px;
+          font-weight: 500;
+        `;
+        div.innerHTML = `${icon} <strong>${alert.category}:</strong> ${alert.message}`;
+        alertsDiv.appendChild(div);
+      });
+    }
+
+    function displayBudgetComparison(analysis) {
+      const breakdownDiv = document.getElementById('budgetBreakdown');
+      breakdownDiv.innerHTML = '';
+
+      analysis.categories.forEach(cat => {
+        const percentUsed = cat.percentUsed === 'N/A' ? 0 : parseFloat(cat.percentUsed);
+        let statusColor = '#27ae60';
+        let statusText = '✅ OK';
+
+        if (cat.status === 'EXCEEDED') {
+          statusColor = '#e74c3c';
+          statusText = '❌ EXCEEDED';
+        } else if (cat.status === 'WARNING') {
+          statusColor = '#ff9800';
+          statusText = '⚠️ WARNING';
+        }
+
+        const budgetDisplay = cat.budget === 'Unlimited' ? 'Unlimited' : '₹' + cat.budget.toFixed(2);
+        const remainingDisplay = cat.remaining === 'N/A' ? 'N/A' : '₹' + cat.remaining.toFixed(2);
+        const percentDisplay = cat.percentUsed === 'N/A' ? 'N/A' : cat.percentUsed;
+
+        const div = document.createElement('div');
+        div.style.cssText = `
+          background: white;
+          padding: 15px;
+          margin-bottom: 10px;
+          border-radius: 5px;
+          border-left: 4px solid ${statusColor};
+        `;
+        div.innerHTML = `
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <strong style="color: #333;">${cat.category}</strong>
+            <span style="color: ${statusColor}; font-weight: bold;">${statusText}</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; font-size: 13px; color: #666;">
+            <div>Budget: <strong>${budgetDisplay}</strong></div>
+            <div>Spent: <strong>₹${cat.spent.toFixed(2)}</strong></div>
+            <div>Remaining: <strong>${remainingDisplay}</strong></div>
+            <div>Used: <strong style="color: ${statusColor};">${percentDisplay}</strong></div>
+          </div>
+          <div style="margin-top: 10px; background: #f5f5f5; border-radius: 3px; overflow: hidden; height: 8px;">
+            <div style="background: ${statusColor}; height: 100%; width: ${Math.min(percentUsed, 100)}%;"></div>
+          </div>
+        `;
+        breakdownDiv.appendChild(div);
+      });
+    }
+
+    // ===== END BUDGET FUNCTIONS =====
+
+
+    async function handleFileUpload() {
+      const file = fileInput.files[0];
+      if (!file) return;
+
+      if (file.type !== 'application/pdf') {
+        showError('Please upload a PDF file');
+        return;
+      }
+
+      if (file.size > 10 * 1024 * 1024) {
+        showError('File size exceeds 10MB limit');
+        return;
+      }
+
+      uploadArea.style.display = 'none';
+      loading.style.display = 'block';
+      errorDiv.classList.remove('show');
+
+      const formData = new FormData();
+      formData.append('file', file);
+
+      try {
+        const response = await fetch('/api/upload', {
+          method: 'POST',
+          body: formData
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.details || data.error);
+        }
+
+        currentTransactions = data.transactions;
+        displayResults(data);
+        loading.style.display = 'none';
+        results.classList.add('show');
+
+      } catch (error) {
+        loading.style.display = 'none';
+        showError('Error processing file: ' + error.message);
+      }
+    }
+
+    function displayResults(data) {
+      const { transactions, pdfPreview, textLength, scannedPdf } = data;
+
+      // Check if no transactions found
+      if (transactions.length === 0) {
+        document.getElementById('noTransactions').style.display = 'block';
+        document.getElementById('pdfPreview').value = pdfPreview || 'No text extracted from PDF';
+        document.getElementById('textLength').textContent = textLength || '0';
+        document.getElementById('scannedPdfFlag').textContent = scannedPdf ? 'Yes ⚠️' : 'No';
+        if (scannedPdf) {
+          document.getElementById('scannedPdfFlag').style.color = '#e74c3c';
+        }
+      } else {
+        document.getElementById('noTransactions').style.display = 'none';
+      }
+
+      // Filter only DEBIT transactions (negative amounts = money spent)
+      const debitTransactions = transactions.filter(t => t.amount < 0);
+
+      // Update stats - using only debit amounts
+      document.getElementById('totalTransactions').textContent = debitTransactions.length;
+      
+      const totalDebit = debitTransactions.reduce((sum, t) => sum + Math.abs(t.amount), 0);
+      document.getElementById('totalAmount').textContent = '₹' + totalDebit.toFixed(2);
+
+      // Category breakdown - using only debit transactions
+      const categoryMap = {};
+      debitTransactions.forEach(t => {
+        if (!categoryMap[t.category]) categoryMap[t.category] = 0;
+        categoryMap[t.category] += Math.abs(t.amount);
+      });
+
+      document.getElementById('totalCategories').textContent = Object.keys(categoryMap).length;
+
+      const categoryBreakdown = document.getElementById('categoryBreakdown');
+      categoryBreakdown.innerHTML = '';
+      
+      Object.entries(categoryMap)
+        .sort((a, b) => b[1] - a[1])
+        .forEach(([category, amount]) => {
+          const div = document.createElement('div');
+          div.className = 'category-item';
+          div.innerHTML = `
+            <span class="category-name">${category}</span>
+            <span class="category-amount">₹${amount.toFixed(2)}</span>
+          `;
+          categoryBreakdown.appendChild(div);
+        });
+
+      // Transactions table - show ALL transactions but highlight debits
+      const tbody = document.getElementById('transactionsBody');
+      tbody.innerHTML = '';
+      transactions.forEach(t => {
+        const row = tbody.insertRow();
+        const amountDisplay = t.amount < 0 ? Math.abs(t.amount) : t.amount;
+        const typeLabel = t.amount < 0 ? 'Debit' : 'Credit';
+        const typeColor = t.amount < 0 ? '#e74c3c' : '#27ae60';
+        
+        row.innerHTML = `
+          <td>${t.date}</td>
+          <td>${t.details}</td>
+          <td><span class="category-badge">${t.category}</span></td>
+          <td style="font-weight: bold;">
+            <span style="color: ${typeColor};">${typeLabel}</span>
+          </td>
+          <td style="font-weight: bold; color: ${t.amount < 0 ? '#e74c3c' : '#27ae60'};">
+            ₹${amountDisplay.toFixed(2)}
+          </td>
+        `;
+      });
+
+      // Analyze budget if budgets are set
+      if (Object.keys(currentBudgets).length > 0) {
+        analyzeBudgetVsSpending();
+      }
+    }
+
+    function showError(message) {
+      errorDiv.textContent = message;
+      errorDiv.classList.add('show');
+      uploadArea.style.display = 'block';
+    }
+
+    function downloadJSON() {
+      const json = JSON.stringify(currentTransactions, null, 2);
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'transactions.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadCSV() {
+      const headers = ['Date', 'Details', 'Category', 'Amount'];
+      const rows = currentTransactions.map(t => [
+        t.date,
+        `"${t.details}"`,
+        t.category,
+        t.amount
+      ]);
+
+      const csv = [
+        headers.join(','),
+        ...rows.map(r => r.join(','))
+      ].join('\n');
+
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'transactions.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // Initialize on page load
+    window.addEventListener('DOMContentLoaded', () => {
+      initializeBudgetInputs();
+      loadBudgets();
+    });
+  </script>
+</body>
+</html>
